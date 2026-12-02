@@ -32,7 +32,8 @@ DEFAULTS = {
     "experiment": "dev", "task": "cifar10", "estimator": None, "K": 1024, "tau_mult": 1.0,
     "seed": 0, "steps": None, "d": None, "batch": None, "lr": None, "beta": 0.25,
     "eval_every": 1000, "ema_decay": 0.99, "ema_eps": 1e-5, "codebook_init_range": None,
-    "codebook_log_every": 0, "timing_steps": 200, "timing_warmup": 50, "data_root": "data",
+    "codebook_log_every": 0, "dead_reset_every": 0, "rep": 0, "timing_steps": 200,
+    "timing_warmup": 50, "data_root": "data",
 }  # fmt: skip
 TASK_DEFAULTS = {
     "cifar10": {"steps": 30000, "d": 64, "batch": 128, "lr": 3.0e-4},
@@ -60,6 +61,7 @@ def resolve_config(path=None, overrides=()) -> dict:
 
 def run_dir_for(cfg, runs_dir="runs") -> Path:
     name = f"{cfg['estimator']}_K{cfg['K']}_tau{cfg['tau_mult']:g}_s{cfg['seed']}"
+    name += f"_r{cfg['rep']}" if cfg["rep"] else ""  # repetição da mesma seed (ruído da GPU)
     return Path(runs_dir) / cfg["experiment"] / name
 
 
@@ -159,6 +161,13 @@ class Run:
             w.writeheader()
             w.writerows(self.history)
 
+    def reset_adam_rows(self, dead):
+        cb = self.model.quantizer.codebook
+        state = self.opt.state.get(cb) if isinstance(cb, torch.nn.Parameter) else None
+        if state and len(dead):  # momento antigo de um código reiniciado não vale mais
+            state["exp_avg"][dead] = 0
+            state["exp_avg_sq"][dead] = 0
+
     def log_codebook(self):
         self.traj.append([self.step, self.model.quantizer.codebook.detach().cpu().tolist()])
 
@@ -179,6 +188,9 @@ class Run:
             acc, n_acc, self.step = acc + rec, n_acc + 1, self.step + 1
             if log_cb and self.step % log_cb == 0:
                 self.log_codebook()
+            dr = cfg["dead_reset_every"]
+            if dr and self.step % dr == 0 and self.step < cfg["steps"]:  # nunca no último passo
+                self.reset_adam_rows(model.reset_dead_codes(x, self.step))
             if self.step % cfg["eval_every"] == 0 or self.step == cfg["steps"]:
                 row = {"step": self.step, "train_rec": acc.item() / n_acc}
                 if "val" in self.data:

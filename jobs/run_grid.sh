@@ -23,9 +23,9 @@ PYEOF
 [ -d data/cifar-10-batches-py ] || die "sem data/cifar-10-batches-py (copie do sauron, ver CLAUDE.md)" 5
 mkdir -p logs
 say "commit: $(cat .git/HEAD)  seeds: ${SEEDS:-0}  paralelo: ${MAX_PAR:-6}"
-for cfg in "$@"; do for s in ${SEEDS:-0}; do echo "$cfg $s"; done; done |
-  xargs -P "${MAX_PAR:-6}" -L 1 bash -c '"$0" -m gatevq.train --config "$1" --override seed="$2" --resume \
-    > "logs/$(basename "$1" .yaml)_s$2.log" 2>&1; echo "[grade] $1 seed $2 rc=$?"' "$PY" || true
+for cfg in "$@"; do for s in ${SEEDS:-0}; do for r in ${REPS:-0}; do echo "$cfg $s $r"; done; done; done |
+  xargs -P "${MAX_PAR:-6}" -L 1 bash -c '"$0" -m gatevq.train --config "$1" --override seed="$2" rep="$3" --resume \
+    > "logs/$(basename "$1" .yaml)_s$2_r$3.log" 2>&1; echo "[grade] $1 seed $2 rep $3 rc=$?"' "$PY" || true
 # medida de tempo isolada, depois da grade (a GPU já não tem as nossas execuções)
 if [ -n "${TIMING_EXP:-}" ]; then
   say "tempo por passo isolado -> runs/$TIMING_EXP/timing_isolated.json"

@@ -9,6 +9,6 @@ import torch.nn.functional as F
 
 def vq_loss(estimator, z, e, beta=0.25):
     commitment = F.mse_loss(z, e.detach())
-    if estimator == "ste":
+    if estimator in ("ste", "moe_enc", "moe_cb_cl"):
         return F.mse_loss(e, z.detach()) + beta * commitment
     return beta * commitment

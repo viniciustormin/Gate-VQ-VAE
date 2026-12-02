@@ -9,7 +9,7 @@ import torch
 from gatevq.metrics import evaluate
 from gatevq.models import build_model
 from gatevq.quantizer import ESTIMATORS
-from gatevq.train import Run, resolve_config, run
+from gatevq.train import Run, resolve_config, run, run_dir_for
 
 CPU = torch.device("cpu")
 
@@ -122,3 +122,40 @@ def test_metricas_codebook_uniforme_tem_perplexidade_K():
 
 def test_run_classe_existe():
     assert Run
+
+
+@pytest.mark.parametrize("estimator", ["ste", "ste_ema", "moe_cb"])
+def test_retomar_com_reinicializacao_de_mortos_reproduz_o_treino_continuo(
+    tmp_path, monkeypatch, estimator
+):
+    """Simula uma interrupção REAL (mesma config, steps = 20): guarda o checkpoint do passo 10, que
+    já vem depois da reinicialização do passo 10, e retoma dele. Uma execução curta com steps = 10
+    não serve: pela regra 'nunca reiniciar no último passo' ela pularia o reset do passo 10."""
+    import shutil
+
+    orig = Run.save
+
+    def save_and_keep_step10(self):
+        orig(self)
+        if self.step == 10:
+            shutil.copy(self.dir / "checkpoint.pt", self.dir / "ck10.pt")
+
+    monkeypatch.setattr(Run, "save", save_and_keep_step10)
+    kw = {"dead_reset_every": 10}
+    full = run(cfg_for(estimator, 20, experiment="rfull", **kw), tmp_path, device="cpu",
+               data=synthetic())  # fmt: skip
+    resumed_cfg = cfg_for(estimator, 20, experiment="rres", **kw)
+    d = run_dir_for(resumed_cfg, tmp_path)
+    d.mkdir(parents=True)
+    shutil.copy(full / "ck10.pt", d / "checkpoint.pt")
+    run(resumed_cfg, tmp_path, resume=True, device="cpu", data=synthetic())
+    a = torch.load(full / "checkpoint.pt", weights_only=True)["model"]
+    b = torch.load(d / "checkpoint.pt", weights_only=True)["model"]
+    assert all(torch.equal(v, b[k]) for k, v in a.items())
+
+
+def test_rep_so_muda_o_nome_da_pasta_quando_maior_que_zero(tmp_path):
+    from gatevq.train import run_dir_for
+
+    assert run_dir_for(cfg_for("ste", 5), tmp_path).name == "ste_K16_tau1_s0"
+    assert run_dir_for(cfg_for("ste", 5, rep=3), tmp_path).name == "ste_K16_tau1_s0_r3"

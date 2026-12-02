@@ -65,11 +65,17 @@ class VQVAE(nn.Module):
         hq = z_q.reshape(B, H, W, d).permute(0, 3, 1, 2) if self.conv else z_q
         return Out(self.decoder(hq), z, z_q, idx, e)
 
+    def _tokens(self, x):
+        h = self.encoder(x)
+        return h.permute(0, 2, 3, 1).reshape(-1, h.shape[1]) if self.conv else h
+
     @torch.no_grad()
     def init_tau(self, x, tau_mult) -> float:
-        h = self.encoder(x)
-        z = h.permute(0, 2, 3, 1).reshape(-1, h.shape[1]) if self.conv else h
-        return self.quantizer.set_tau(z, tau_mult)
+        return self.quantizer.set_tau(self._tokens(x), tau_mult)
+
+    @torch.no_grad()
+    def reset_dead_codes(self, x, step):
+        return self.quantizer.reset_dead(self._tokens(x), step)
 
 
 def build_model(cfg) -> VQVAE:
@@ -80,6 +86,6 @@ def build_model(cfg) -> VQVAE:
         enc, dec = (conv_encoder(cfg["d"]), conv_decoder(cfg["d"])) if conv else (mlp(), mlp())
     q = Quantizer(
         cfg["K"], cfg["d"], cfg["estimator"], cfg["seed"], cfg["codebook_init_range"],
-        cfg["ema_decay"], cfg["ema_eps"],
+        cfg["ema_decay"], cfg["ema_eps"], cfg["dead_reset_every"],
     )  # fmt: skip
     return VQVAE(enc, dec, q, conv)
