@@ -1,0 +1,19 @@
+# Smoke do ambiente com uv e medida de VRAM/tempo das 4 variantes rodando JUNTAS numa GPU.
+#
+#   sauron submit -c jobs/smoke_uv.yaml jobs/smoke_uv.sh
+#
+# Responde: (1) o container tem uv? (2) `uv venv --system-site-packages` + `uv sync --no-group
+# torch` deixa o torch 2.13 da imagem intacto? (3) quanto de VRAM e de RAM 4 processos usam
+# (K = 4096, o caso mais pesado) e quantos ms/passo saem em paralelo (para dimensionar a grade).
+# vram: 1 = o mínimo que o guia permite (a classe é escolhida pelo cluster e a cota gasta o
+# tamanho da placa); o log imprime qual GPU caiu.
+# memory 8g, cpus 8, max_time 20m: 1ª ESTIMATIVA, sem medida (o log imprime o pico de RAM).
+name: gatevq-smoke-uv
+image: pytorch/pytorch:2.13.0-cuda13.0-cudnn9-devel
+gpus: 1
+vram: 1
+memory: 8g
+cpus: 8
+max_time: 20m
+
+workspace: Gate-VQ-VAE
