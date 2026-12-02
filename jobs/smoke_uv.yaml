@@ -1,6 +1,6 @@
 # Smoke do ambiente com uv e medida de VRAM/tempo das 4 variantes rodando JUNTAS numa GPU.
 #
-#   sauron submit -c jobs/smoke_uv.yaml jobs/smoke_uv.sh
+#   sauron submit -f jobs/smoke_uv.yaml   (o script vem da chave `script:`; `-c` não existe mais)
 #
 # Responde: (1) o container tem uv? (2) `uv venv --system-site-packages` + `uv sync --no-group
 # torch` deixa o torch 2.13 da imagem intacto? (3) quanto de VRAM e de RAM 4 processos usam
@@ -17,3 +17,4 @@ cpus: 8
 max_time: 20m
 
 workspace: Gate-VQ-VAE
+script: jobs/smoke_uv.sh
