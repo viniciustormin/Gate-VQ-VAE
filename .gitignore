@@ -232,3 +232,4 @@ checkpoints/
 # Ambientes e ferramentas do sauron
 .venv-sauron/
 .tools/
+logs/

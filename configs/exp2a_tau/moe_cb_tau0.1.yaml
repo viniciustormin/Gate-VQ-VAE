@@ -1,0 +1,8 @@
+# Experimento 2a: escolha de tau. K=1024, seed 0, 30000 passos; critério: menor MSE de VALIDAÇÃO no
+# fim do treino (o teste não entra na escolha). Demais valores vêm de TASK_DEFAULTS["cifar10"].
+experiment: exp2a_tau
+estimator: moe_cb
+K: 1024
+tau_mult: 0.1
+seed: 0
+steps: 30000
