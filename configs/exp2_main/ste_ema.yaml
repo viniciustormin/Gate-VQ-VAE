@@ -1,0 +1,9 @@
+# Experimento 2: comparação principal. K=1024, tau_mult 1 (escolhido na Fase 4 por validação; em
+# ste e ste_ema o tau não entra no treino, o valor só nomeia a pasta), 30000 passos.
+# Seeds 0 a 4: SEEDS="0 1 2 3 4"
+experiment: exp2_main
+estimator: ste_ema
+K: 1024
+tau_mult: 1.0
+seed: 0
+steps: 30000
