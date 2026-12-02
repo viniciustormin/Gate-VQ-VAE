@@ -24,9 +24,10 @@ fi
 
 # 2) venv com o Python da imagem + system-site-packages; torch FORA do sync
 export UV_PROJECT_ENVIRONMENT="$PWD/.venv-sauron" UV_CACHE_DIR="${UV_CACHE_DIR:-$PWD/../cache/uv}" UV_LINK_MODE=copy
+# --python no sync: o .python-version (3.11) faria o uv recriar o venv e perder system-site-packages
 uv venv --clear --python "$(command -v python3)" --system-site-packages "$UV_PROJECT_ENVIRONMENT" \
   || die "uv venv falhou" 3
-uv sync --frozen --no-group torch || die "uv sync falhou" 3
+uv sync --frozen --no-group torch --python "$(command -v python3)" || die "uv sync falhou" 3
 PY="$UV_PROJECT_ENVIRONMENT/bin/python"
 grep -i system-site "$UV_PROJECT_ENVIRONMENT/pyvenv.cfg"
 "$PY" - <<'EOF' || die "o torch do venv NÃO é o da imagem" 4
