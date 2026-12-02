@@ -76,7 +76,7 @@ def pm(x, nd):
 
 
 def table_main(data, timing, out):
-    cols = [("mse", "MSE", 5), ("psnr", "PSNR (dB)", 2), ("active_pct", "Active (%)", 1),
+    cols = [("mse", "MSE", 5), ("psnr", "PSNR (dB)", 2), ("active_pct", "Active (\\%)", 1),
             ("perplexity", "Perplexity", 1), ("quant_error", "Quant. error", 4)]  # fmt: skip
     rows = []
     for est in EST:
