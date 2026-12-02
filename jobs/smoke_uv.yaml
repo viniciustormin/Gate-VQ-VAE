@@ -17,4 +17,4 @@ cpus: 8
 max_time: 20m
 
 workspace: Gate-VQ-VAE
-script: jobs/smoke_uv.sh
+script: smoke_uv.sh
