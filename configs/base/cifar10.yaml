@@ -1,2 +1,0 @@
-base: mnist.yaml
-dataset: cifar10
