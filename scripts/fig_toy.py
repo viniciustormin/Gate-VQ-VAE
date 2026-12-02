@@ -40,14 +40,14 @@ def run_dir(runs, est, seed):
 
 
 def active_mask(d, data):
-    """Quais códigos o modelo final usa no teste (recalcula a partir do checkpoint)."""
+    """(códigos usados no teste, saídas z do encoder no teste), recalculados do checkpoint."""
     ck = torch.load(d / "checkpoint.pt", weights_only=True)
     m = build_model(ck["cfg"])
     m.load_state_dict(ck["model"])
     m.eval()
     with torch.no_grad():
-        idx = m(data["test"]).idx
-    return np.isin(np.arange(K), idx.numpy())
+        out = m(data["test"])
+    return np.isin(np.arange(K), out.idx.numpy()), out.z.numpy()
 
 
 def table(runs, out):
@@ -74,12 +74,14 @@ def figure(runs, out):
     data = make_toy_data()
     pts = data["train"][:1500].numpy()
     ring = toy_centers().numpy()
-    fig, axes = plt.subplots(1, 4, figsize=(15, 4.0), sharex=True, sharey=True)
+    fig, axes = plt.subplots(1, 4, figsize=(15, 5.0), sharex=True, sharey=True)
     for ax, (est, title) in zip(axes, VARIANTS, strict=True):
         d = run_dir(runs, est, 0)
         traj = np.load(d / "codebook_traj.npz")["codebook"]  # [T, K, 2]
-        act = active_mask(d, data)
-        ax.scatter(*pts.T, s=3, c="#b8b8b8", lw=0, label="data", rasterized=True)
+        act, z = active_mask(d, data)
+        # espaço de entrada (cinza) e saída do encoder (laranja): os códigos vivem no 2º
+        ax.scatter(*pts.T, s=3, c="#b8b8b8", lw=0, rasterized=True)
+        ax.scatter(*z.T, s=3, c="#e8a33d", lw=0, alpha=0.6, rasterized=True)
         ax.scatter(*ring.T, s=90, facecolors="none", edgecolors="#888888", lw=0.8)
         for k in range(K):
             ax.plot(*traj[:, k].T, c="#4c6a8a", lw=0.8, alpha=0.8)
@@ -89,20 +91,29 @@ def figure(runs, out):
                    zorder=3)  # fmt: skip
         ax.set_title(f"{title}\n{int(act.sum())}/{K} codes active", fontsize=10)
         ax.set_aspect("equal")
-        ax.set_xlim(-1.35, 1.35)
-        ax.set_ylim(-1.35, 1.35)
-        ax.set_xlabel("latent dim 1")
-    axes[0].set_ylabel("latent dim 2")
+        ax.set_xlim(-1.6, 1.6)
+        ax.set_ylim(-1.6, 1.6)
+        ax.set_xlabel("dim 1")
+    axes[0].set_ylabel("dim 2")
     handles = [
         plt.Line2D([], [], marker="o", ls="", mfc="#c0392b", mec="k", label="final code (active)"),
         plt.Line2D([], [], marker="o", ls="", mfc="none", mec="#c0392b", label="final code (dead)"),
         plt.Line2D([], [], marker="x", ls="", c="#4c6a8a", label="initial position"),
         plt.Line2D([], [], marker="o", ls="", mfc="none", mec="#888888", label="cluster centres"),
+        plt.Line2D([], [], marker=".", ls="", c="#b8b8b8", label="data (input space)"),
+        plt.Line2D([], [], marker=".", ls="", c="#e8a33d", label="encoder output z (test)"),
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=9)
+    fig.legend(
+        handles=handles,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.0),
+        ncol=6,
+        frameon=False,
+        fontsize=8.5,
+    )
     fig.suptitle("Toy 2D: codebook trajectories over 5,000 steps (seed 0; lines every 100 steps)",
                  fontsize=11)  # fmt: skip
-    fig.tight_layout(rect=(0, 0.07, 1, 0.95))
+    fig.tight_layout(rect=(0, 0.15, 1, 0.95))
     fig.savefig(out / "figures" / "fig2_toy.pdf")
     fig.savefig(out / "figures" / "fig2_toy.png", dpi=130)  # só para conferir o layout
 
