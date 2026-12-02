@@ -192,6 +192,36 @@ def exp3_dir(runs, est, k, seed):
     return Path(runs) / "exp3_K" / f"{est}_K{k}_tau{TAU}_s{seed}"
 
 
+def exp3_pairs(rows, out):
+    """Regra do critério do exp3, aplicada mecanicamente: 'mais' (ou 'menor', no MSE) só se as
+    médias diferem >= 5 pontos (ativos) e os intervalos [mín, máx] das 5 seeds não se sobrepõem."""
+    by = {(r["estimator"], r["K"]): r for r in rows}
+    out_rows = []
+    for k in KS:
+        for i, a in enumerate(EST):
+            for b in EST[i + 1 :]:
+                for key, label, min_diff in [
+                    ("active_pct", "Active codes (%)", 5.0),
+                    ("mse", "Test MSE", 0.0),
+                ]:
+                    ra, rb = by[(a, k)], by[(b, k)]
+                    diff = ra[f"{key}_mean"] - rb[f"{key}_mean"]
+                    a_above = ra[f"{key}_min"] > rb[f"{key}_max"] and diff >= min_diff
+                    b_above = rb[f"{key}_min"] > ra[f"{key}_max"] and -diff >= min_diff
+                    word = "higher" if key == "active_pct" else "higher (worse)"
+                    verdict = (f"{LETTER[a]} {word}" if a_above else
+                               f"{LETTER[b]} {word}" if b_above else "no distinction")  # fmt: skip
+                    out_rows.append({
+                        "K": k, "metric": label, "first": LETTER[a], "second": LETTER[b],
+                        "mean_diff": diff, "decision": verdict,
+                    })  # fmt: skip
+    with open(Path(out) / "tables" / "exp3_K_pairs.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(out_rows[0]))
+        w.writeheader()
+        w.writerows(out_rows)
+    return out_rows
+
+
 def exp3(runs, out):
     (Path(out) / "tables").mkdir(parents=True, exist_ok=True)
     (Path(out) / "figures").mkdir(parents=True, exist_ok=True)
@@ -211,6 +241,7 @@ def exp3(runs, out):
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
+    exp3_pairs(rows, out)
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
     for est in EST:
         rs = [r for r in rows if r["estimator"] == est]

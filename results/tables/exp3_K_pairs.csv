@@ -1,0 +1,37 @@
+K,metric,first,second,mean_diff,decision
+256,Active codes (%),A,B,0.0,no distinction
+256,Test MSE,A,B,3.540166219075536e-05,no distinction
+256,Active codes (%),A,C,42.03125,A higher
+256,Test MSE,A,C,-0.005247739938100179,C higher (worse)
+256,Active codes (%),A,D,36.328125,A higher
+256,Test MSE,A,D,-0.0019712085851033533,D higher (worse)
+256,Active codes (%),B,C,42.03125,B higher
+256,Test MSE,B,C,-0.005283141600290934,C higher (worse)
+256,Active codes (%),B,D,36.328125,B higher
+256,Test MSE,B,D,-0.0020066102472941086,D higher (worse)
+256,Active codes (%),C,D,-5.703125,no distinction
+256,Test MSE,C,D,0.0032765313529968254,C higher (worse)
+1024,Active codes (%),A,B,8.125,no distinction
+1024,Test MSE,A,B,-5.906059900919608e-05,no distinction
+1024,Active codes (%),A,C,1.9921875,no distinction
+1024,Test MSE,A,C,-0.015697468783060713,C higher (worse)
+1024,Active codes (%),A,D,-33.9453125,D higher
+1024,Test MSE,A,D,-0.0007928136634826667,D higher (worse)
+1024,Active codes (%),B,C,-6.1328125,no distinction
+1024,Test MSE,B,C,-0.015638408184051517,C higher (worse)
+1024,Active codes (%),B,D,-42.0703125,D higher
+1024,Test MSE,B,D,-0.0007337530644734706,D higher (worse)
+1024,Active codes (%),C,D,-35.9375,D higher
+1024,Test MSE,C,D,0.014904655119578045,C higher (worse)
+4096,Active codes (%),A,B,0.693359375,no distinction
+4096,Test MSE,A,B,2.553448359171595e-05,no distinction
+4096,Active codes (%),A,C,-20.3369140625,C higher
+4096,Test MSE,A,C,-0.003840410194396973,C higher (worse)
+4096,Active codes (%),A,D,-65.9130859375,D higher
+4096,Test MSE,A,D,0.0002699883143107099,A higher (worse)
+4096,Active codes (%),B,C,-21.0302734375,C higher
+4096,Test MSE,B,C,-0.003865944677988689,C higher (worse)
+4096,Active codes (%),B,D,-66.6064453125,D higher
+4096,Test MSE,B,D,0.00024445383071899397,B higher (worse)
+4096,Active codes (%),C,D,-45.576171875,D higher
+4096,Test MSE,C,D,0.004110398508707683,C higher (worse)
