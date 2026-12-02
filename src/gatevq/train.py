@@ -191,12 +191,15 @@ class Run:
                 print(f"[{self.dir.name}] " + " ".join(f"{k}={v:.5g}" for k, v in row.items()),
                       flush=True)  # fmt: skip
 
-    def finish(self):
+    def finish(self, wall_s=None):
         cfg = self.cfg
         res = evaluate(self.model, self.data["test"], image=self.image)
         res["step_ms"] = time_per_step(self.model, cfg, self.data["train"], self.sampler,
                                        self.device)  # fmt: skip
         res["tau"], res["steps"] = self.model.quantizer.tau.item(), self.step
+        res["wall_s"] = (
+            wall_s  # tempo de treino neste processo (após --resume, só o trecho retomado)
+        )
         res.update(commit=git_commit(), device=str(self.device), torch=torch.__version__)
         if self.device.type == "cuda":  # dimensiona o `vram:` do job (não inclui o contexto CUDA)
             res["peak_vram_alloc_mb"] = torch.cuda.max_memory_allocated(self.device) / 2**20
@@ -225,8 +228,9 @@ def run(cfg, runs_dir="runs", resume=False, device=None, data=None) -> Path:
     if resume and (d / "checkpoint.pt").exists():
         r.load()
         print(f"[{d.name}] retomando do passo {r.step}")
+    t0 = time.perf_counter()
     r.fit()
-    print(f"[{d.name}] teste: {r.finish()}")
+    print(f"[{d.name}] teste: {r.finish(time.perf_counter() - t0)}")
     return d
 
 
