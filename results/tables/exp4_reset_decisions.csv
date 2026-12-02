@@ -1,0 +1,15 @@
+K,comparison,utilization_advantage_persists,mse_advantage_persists,active_pct,mse
+1024,D (no reset) vs A+reset and B+reset,False,False,,
+1024,D+reset vs A+reset,,,second higher,second lower
+1024,D+reset vs B+reset,,,second higher,second lower
+1024,D+reset vs D (no reset),,,first higher,first lower
+1024,effect of reset on A,,,first higher,first lower
+1024,effect of reset on B,,,first higher,first lower
+1024,effect of reset on D,,,first higher,first lower
+4096,D (no reset) vs A+reset and B+reset,False,False,,
+4096,D+reset vs A+reset,,,second higher,second lower
+4096,D+reset vs B+reset,,,second higher,second lower
+4096,D+reset vs D (no reset),,,first higher,no distinction
+4096,effect of reset on A,,,first higher,first lower
+4096,effect of reset on B,,,first higher,first lower
+4096,effect of reset on D,,,first higher,no distinction
