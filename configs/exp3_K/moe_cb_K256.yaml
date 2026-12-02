@@ -1,0 +1,8 @@
+# Experimento 3: tamanho do codebook. K=256, tau_mult 1 (Fase 4), 30000 passos. Seeds 0 a 4 (desvio do
+# plano, que previa 0 a 2: 5 seeds por robustez, declarado). O ponto K=1024 vem do exp2_main.
+experiment: exp3_K
+estimator: moe_cb
+K: 256
+tau_mult: 1.0
+seed: 0
+steps: 30000

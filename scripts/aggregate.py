@@ -3,7 +3,7 @@
     uv run python scripts/aggregate.py exp2 [--runs runs] [--out results]
 
 exp2 (Fase 5): tab1_main.{csv,tex}, tab1_tests.csv, fig3_curves.pdf, fig4_recon.pdf.
-O experimento 3 (K) e a conferência completa entram nas Fases 6 e 7.
+exp3 (Fase 6): exp3_K.csv e fig5_K.pdf. A conferência completa entra na Fase 7.
 
 EXPECTATIVA E CRITÉRIOS DO EXPERIMENTO 2 (escritos ANTES de ver qualquer resultado das 20 execuções;
 não retunar depois do dado):
@@ -22,6 +22,21 @@ não retunar depois do dado):
   significância com n = 5 não prova equivalência. Desvio padrão amostral (ddof = 1). Tempo por
   passo: medida isolada (3 repetições), não a das execuções paralelas.
 - Se algum resultado contrariar a expectativa, reportar como saiu.
+
+EXPECTATIVA E CRITÉRIOS DO EXPERIMENTO 3 (escritos ANTES de ver as execuções de K = 256 e 4096):
+- Variantes A a D com tau_mult = 1; K em {256, 1024, 4096}; 5 seeds por ponto (desvio do plano,
+  que previa 3: 5 por robustez, declarado). K = 1024 vem do exp2_main (seeds 0 a 4, não rodadas de
+  novo).
+- Expectativa (sem medida prévia em K = 256 e 4096): a fração de códigos ativos cai quando K
+  cresce, em todas as variantes (mais códigos do que o encoder precisa); espero D acima de A e B
+  em % ativos em cada K, como em K = 1024; C instável (colapso estocástico, medido em 1 de 10
+  execuções com K = 1024). MSE: não tenho expectativa firme sobre a tendência com K.
+- Critério: descritivo (média ± desvio amostral, ddof = 1, n = 5). Uma variante só "ativa mais
+  códigos" que outra num K se a diferença das médias for >= 5 pontos percentuais E os intervalos
+  [mín, máx] das 5 seeds não se sobrepuserem; para o MSE vale a mesma regra de não sobreposição.
+  Fora disso: "sem distinção". Colapso = < 1% de códigos ativos no teste; o número de colapsos por
+  célula vai no CSV (n_collapsed) e a figura mostra a média incluindo as seeds colapsadas. O plano
+  não pede testes de Welch aqui.
 """
 
 import argparse
@@ -168,6 +183,58 @@ def fig_recon(data, test_images, out):
     fig.savefig(Path(out) / "figures" / "fig4_recon.png", dpi=130)
 
 
+KS = [256, 1024, 4096]
+
+
+def exp3_dir(runs, est, k, seed):
+    if k == 1024:  # ponto de K = 1024: as seeds do exp2_main
+        return run_dir(runs, est, seed)
+    return Path(runs) / "exp3_K" / f"{est}_K{k}_tau{TAU}_s{seed}"
+
+
+def exp3(runs, out):
+    (Path(out) / "tables").mkdir(parents=True, exist_ok=True)
+    (Path(out) / "figures").mkdir(parents=True, exist_ok=True)
+    keys = ["mse", "active_pct", "perplexity", "perplexity_over_K"]
+    rows = []
+    for est in EST:
+        for k in KS:
+            tms = [json.load(open(exp3_dir(runs, est, k, s) / "test_metrics.json")) for s in SEEDS]
+            r = {"estimator": est, "K": k, "n_seeds": len(tms),
+                 "n_collapsed": sum(tm["active_pct"] < 1.0 for tm in tms)}  # fmt: skip
+            for key in keys:
+                x = np.array([tm[key] for tm in tms], dtype=float)
+                r[f"{key}_mean"], r[f"{key}_std"] = x.mean(), x.std(ddof=1)
+                r[f"{key}_min"], r[f"{key}_max"] = x.min(), x.max()
+            rows.append(r)
+    with open(Path(out) / "tables" / "exp3_K.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+    for est in EST:
+        rs = [r for r in rows if r["estimator"] == est]
+        for ax, key in zip(axes, ["active_pct", "mse"], strict=True):
+            ax.errorbar(KS, [r[f"{key}_mean"] for r in rs], yerr=[r[f"{key}_std"] for r in rs],
+                        c=COLOR[est], ls=STYLE[est], marker="o", ms=4, lw=1.6, capsize=3,
+                        label=NAME[est])  # fmt: skip
+    axes[0].set_ylabel("Active codes, test (%)")
+    axes[1].set_ylabel("Test MSE (log scale)")
+    axes[1].set_yscale("log")
+    for ax in axes:
+        ax.set_xscale("log")
+        ax.set_xticks(KS, [str(k) for k in KS])
+        ax.minorticks_off()
+        ax.set_xlabel("Codebook size K (log scale)")
+        ax.grid(alpha=0.25)
+    axes[0].legend(frameon=False, fontsize=8.5)
+    fig.suptitle("Mean over 5 seeds; bars = standard deviation", fontsize=10)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.savefig(Path(out) / "figures" / "fig5_K.pdf")
+    fig.savefig(Path(out) / "figures" / "fig5_K.png", dpi=130)
+    return rows
+
+
 def exp2(runs, out, test_images=None):
     (Path(out) / "tables").mkdir(parents=True, exist_ok=True)
     (Path(out) / "figures").mkdir(parents=True, exist_ok=True)
@@ -186,10 +253,17 @@ def exp2(runs, out, test_images=None):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("which", choices=["exp2"])
+    ap.add_argument("which", choices=["exp2", "exp3"])
     ap.add_argument("--runs", default="runs")
     ap.add_argument("--out", default="results")
     a = ap.parse_args()
+    if a.which == "exp3":
+        for r in exp3(a.runs, a.out):
+            print(f"{r['estimator']:8s} K={r['K']:5d} mse={r['mse_mean']:.5f}+-{r['mse_std']:.5f} "
+                  f"ativos={r['active_pct_mean']:.1f}+-{r['active_pct_std']:.1f}% "
+                  f"perp/K={r['perplexity_over_K_mean']:.3f} "
+                  f"colapsos={r['n_collapsed']}/5")  # fmt: skip
+        raise SystemExit
     for r in exp2(a.runs, a.out):
         print(f"{r['comparison']:7s} {r['metric']:17s} diff={r['diff']:+.5g}  p={r['p']:.4f}"
               + ("  *" if r["significant_p<0.05"] else ""))  # fmt: skip

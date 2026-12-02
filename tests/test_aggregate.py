@@ -58,3 +58,22 @@ def test_exp2_gera_tabelas_e_figuras_e_p_bate_com_scipy(tmp_path):
     assert got == want
     rows = list(csv.DictReader(open(out / "tables" / "tab1_tests.csv")))
     assert {r["comparison"] for r in rows} == {"C vs A", "D vs A", "D vs B", "C vs D"}
+
+
+def test_exp3_gera_csv_e_figura(tmp_path):
+    runs, out = tmp_path / "runs", tmp_path / "results"
+    fake_runs(runs)
+    rng = np.random.default_rng(2)
+    for est in agg.EST:
+        for k in (256, 4096):
+            for s in agg.SEEDS:
+                d = agg.exp3_dir(runs, est, k, s)
+                d.mkdir(parents=True)
+                tm = {"mse": 0.01 + rng.random() * 1e-3, "active_pct": 30.0 + rng.random(),
+                      "perplexity": 100.0 + rng.random(), "perplexity_over_K": 0.1}  # fmt: skip
+                json.dump(tm, open(d / "test_metrics.json", "w"))
+    rows = agg.exp3(runs, out)
+    assert len(rows) == 12  # 4 variantes x 3 K
+    assert (out / "figures" / "fig5_K.pdf").stat().st_size > 0
+    got = {(r["estimator"], r["K"]) for r in csv.DictReader(open(out / "tables" / "exp3_K.csv"))}
+    assert ("moe", "256") in {(e, str(k)) for e, k in got} or ("moe", 256) in got
