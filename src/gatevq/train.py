@@ -194,6 +194,12 @@ class Run:
     def finish(self, wall_s=None):
         cfg = self.cfg
         res = evaluate(self.model, self.data["test"], image=self.image)
+        if self.image:  # reconstruções das imagens 0..7 do teste (fig4), em eval: o EMA não muda
+            self.model.eval()
+            with torch.no_grad():
+                x_hat = self.model(to_float(self.data["test"][:8])).x_hat
+            self.model.train()
+            np.save(self.dir / "recon_test8.npy", x_hat.cpu().numpy())
         res["step_ms"] = time_per_step(self.model, cfg, self.data["train"], self.sampler,
                                        self.device)  # fmt: skip
         res["tau"], res["steps"] = self.model.quantizer.tau.item(), self.step

@@ -68,6 +68,21 @@ def test_retomar_do_checkpoint_reproduz_o_treino_continuo(tmp_path, estimator):
     assert (full / "metrics.csv").read_text() == (half / "metrics.csv").read_text()
 
 
+def test_grava_reconstrucoes_das_8_primeiras_imagens_do_teste(tmp_path):
+    import numpy as np
+
+    data = synthetic()
+    d = run(cfg_for("ste_ema", 10), tmp_path, device="cpu", data=data)
+    ck = torch.load(d / "checkpoint.pt", weights_only=True)
+    recon = np.load(d / "recon_test8.npy")
+    assert recon.shape == (8, 3, 32, 32)
+    m = build_model(cfg_for("ste_ema", 10))
+    m.load_state_dict(ck["model"])  # o checkpoint é anterior ao finish: o EMA não pode ter mudado
+    m.eval()
+    with torch.no_grad():
+        assert np.array_equal(recon, m(data["test"][:8]).x_hat.numpy())
+
+
 def test_execucao_concluida_e_pulada(tmp_path, capsys):
     cfg = cfg_for("ste", 10)
     d = run(cfg, tmp_path, device="cpu", data=synthetic())
