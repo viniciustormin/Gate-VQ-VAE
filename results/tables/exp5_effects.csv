@@ -1,0 +1,13 @@
+K,metric,effect,estimate,ci95_lo,ci95_hi,ci_excludes_0,supported_at_both_K
+1024,active_pct,"codebook gate (mean(D,C) - mean(A,E))",36.396484375,24.111083984375,46.39697265624999,True,True
+1024,active_pct,"encoder gate (mean(C,E) - mean(A,D))",-38.388671875,-50.595947265625,-28.329589843750007,True,True
+1024,active_pct,interaction ((C - E) - (D - A)),4.90234375,-19.43408203125,24.58984375,False,False
+1024,mse,"codebook gate (mean(D,C) - mean(A,E))",0.003996661386489869,-0.00243506354324023,0.015033705782254535,False,False
+1024,mse,"encoder gate (mean(C,E) - mean(A,D))",0.011700807396570843,0.005334128241459529,0.022668213027159368,True,True
+1024,mse,interaction ((C - E) - (D - A)),0.006407695446014406,-0.0063828135182062784,0.028396506798744198,False,False
+4096,active_pct,"codebook gate (mean(D,C) - mean(A,E))",46.95556640625,43.00048828125,52.33660888671875,True,True
+4096,active_pct,"encoder gate (mean(C,E) - mean(A,D))",-26.61865234375,-30.55914306640625,-21.2816162109375,True,True
+4096,active_pct,interaction ((C - E) - (D - A)),-37.9150390625,-46.015625,-27.489868164062507,True,False
+4096,mse,"codebook gate (mean(D,C) - mean(A,E))",-0.00015202462514241587,-0.0006930250210762036,0.00026861448415120434,False,False
+4096,mse,"encoder gate (mean(C,E) - mean(A,D))",0.003992434819539389,0.0035751649980545032,0.004545544147968292,True,True
+4096,mse,interaction ((C - E) - (D - A)),0.0002359273783365881,-0.0008403955043156939,0.0010749929992357895,False,False
