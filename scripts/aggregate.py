@@ -3,7 +3,9 @@
     uv run python scripts/aggregate.py exp2 [--runs runs] [--out results]
 
 exp2 (Fase 5): tab1_main.{csv,tex}, tab1_tests.csv, fig3_curves.pdf, fig4_recon.pdf.
-exp3 (Fase 6): exp3_K.csv e fig5_K.pdf. A conferência completa entra na Fase 7.
+exp3 (Fase 6): exp3_K.csv, exp3_K_pairs.csv e fig5_K.pdf.
+all (Fase 7): refaz TUDO a partir de runs/ (toy, tau rodadas 1 e 2, exp2, exp3 e a sensibilidade de
+C e D); scripts/verify.py confere os números de forma independente.
 
 EXPECTATIVA E CRITÉRIOS DO EXPERIMENTO 2 (escritos ANTES de ver qualquer resultado das 20 execuções;
 não retunar depois do dado):
@@ -266,6 +268,42 @@ def exp3(runs, out):
     return rows
 
 
+def exp2_sensitivity(runs, out):
+    """C e D têm duas rodadas de K=1024, tau_mult=1, seeds 0-4. A Fase 5 é o resultado PRINCIPAL
+    (pré-registrado, rodou primeiro). A repetição (exp2a_tau) e as 10 execuções juntas são
+    ANÁLISE DE SENSIBILIDADE pós-hoc, não pré-registrada. Welch de cada linha contra A (Fase 5)."""
+
+    def vals(base, est):
+        tms = [json.load(open(Path(base) / f"{est}_K{K}_tau{TAU}_s{sd}" / "test_metrics.json"))
+               for sd in SEEDS]  # fmt: skip
+        return {
+            k: np.array([t[k] for t in tms], dtype=float)
+            for k in ("mse", "active_pct", "perplexity")
+        }
+
+    a = vals(Path(runs) / "exp2_main", "ste")
+    rows = []
+    for est in ("moe", "moe_cb"):
+        p5, rep = vals(Path(runs) / "exp2_main", est), vals(Path(runs) / "exp2a_tau", est)
+        pooled = {k: np.concatenate([p5[k], rep[k]]) for k in p5}
+        rounds = [("Phase 5 (primary)", p5, "primary"),
+                  ("repetition (exp2a_tau)", rep, "post-hoc sensitivity"),
+                  ("pooled (10 runs)", pooled, "post-hoc sensitivity")]  # fmt: skip
+        for name, v, analysis in rounds:
+            collapsed = int((v["active_pct"] < 1.0).sum())
+            r = {"variant": LETTER[est], "round": name, "analysis": analysis,
+                 "n_runs": len(v["mse"]), "n_collapsed": collapsed}  # fmt: skip
+            for k, x in v.items():
+                r[f"{k}_mean"], r[f"{k}_std"] = x.mean(), x.std(ddof=1)
+                r[f"{k}_p_vs_A"] = stats.ttest_ind(x, a[k], equal_var=False).pvalue
+            rows.append(r)
+    with open(Path(out) / "tables" / "tab1_sensitivity.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    return rows
+
+
 def exp2(runs, out, test_images=None):
     (Path(out) / "tables").mkdir(parents=True, exist_ok=True)
     (Path(out) / "figures").mkdir(parents=True, exist_ok=True)
@@ -276,18 +314,37 @@ def exp2(runs, out, test_images=None):
 
         test_images = load_cifar10("data")["test"][:8].permute(0, 2, 3, 1).numpy()
     table_main(data, timing, out)
+    if (Path(runs) / "exp2a_tau").exists():
+        exp2_sensitivity(runs, out)
     tests = table_tests(data, out)
     fig_curves(data, out)
     fig_recon(data, test_images, out)
     return tests
 
 
+def run_all(runs, out):
+    """Refaz tudo a partir de runs/ (cada etapa lê só os arquivos das execuções)."""
+    import subprocess
+    import sys
+
+    here = Path(__file__).parent
+    steps = [("fig_toy.py", "exp1_toy"), ("tab_tau.py", "exp2a_tau"), ("tab_tau5.py", "exp2a_tau")]
+    for script, sub in steps:
+        cmd = [sys.executable, str(here / script), "--runs", f"{runs}/{sub}", "--out", out]
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+    exp2(runs, out)
+    exp3(runs, out)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("which", choices=["exp2", "exp3"])
+    ap.add_argument("which", choices=["exp2", "exp3", "all"])
     ap.add_argument("--runs", default="runs")
     ap.add_argument("--out", default="results")
     a = ap.parse_args()
+    if a.which == "all":
+        run_all(a.runs, a.out)
+        raise SystemExit
     if a.which == "exp3":
         for r in exp3(a.runs, a.out):
             print(f"{r['estimator']:8s} K={r['K']:5d} mse={r['mse_mean']:.5f}+-{r['mse_std']:.5f} "

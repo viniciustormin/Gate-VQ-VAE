@@ -77,3 +77,26 @@ def test_exp3_gera_csv_e_figura(tmp_path):
     assert (out / "figures" / "fig5_K.pdf").stat().st_size > 0
     got = {(r["estimator"], r["K"]) for r in csv.DictReader(open(out / "tables" / "exp3_K.csv"))}
     assert ("moe", "256") in {(e, str(k)) for e, k in got} or ("moe", 256) in got
+
+
+def test_sensibilidade_de_c_e_d_marca_principal_e_pos_hoc(tmp_path):
+    runs, out = tmp_path / "runs", tmp_path / "results"
+    fake_runs(runs)
+    (out / "tables").mkdir(parents=True)
+    rng = np.random.default_rng(3)
+    for est in ("moe", "moe_cb"):
+        for s in agg.SEEDS:
+            d = runs / "exp2a_tau" / f"{est}_K1024_tau1_s{s}"
+            d.mkdir(parents=True)
+            active = 0.5 if (est == "moe" and s == 0) else 40.0
+            tm = {"mse": 0.01 + rng.random() * 1e-3, "active_pct": active,
+                  "perplexity": 100.0 + rng.random()}  # fmt: skip
+            json.dump(tm, open(d / "test_metrics.json", "w"))
+    rows = agg.exp2_sensitivity(runs, out)
+    assert len(rows) == 6  # C e D x (Fase 5, repetição, conjunto)
+    primary = [r for r in rows if r["analysis"] == "primary"]
+    assert len(primary) == 2 and all(r["round"] == "Phase 5 (primary)" for r in primary)
+    rep_c = next(r for r in rows if r["variant"] == "C" and r["round"].startswith("repetition"))
+    assert rep_c["n_collapsed"] == 1  # a seed 0 de moe tem 0,5% de ativos (< 1%)
+    pooled = next(r for r in rows if r["variant"] == "C" and r["round"].startswith("pooled"))
+    assert pooled["n_runs"] == 10
