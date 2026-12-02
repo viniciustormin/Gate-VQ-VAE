@@ -38,7 +38,9 @@ assert ".venv-sauron" not in torch.__file__, "torch veio do venv"
 assert torch.__version__.startswith("2.13"), torch.__version__
 assert torch.cuda.is_available()
 EOF
-[ -d data/cifar-10-batches-py ] || { say "data/ sem CIFAR-10: baixando"; "$PY" scripts/download_data.py || die "download falhou" 6; }
+# toronto.edu saiu a ~11 KB/s na H100: baixa do Hugging Face (hash conferido contra o torchvision)
+[ -f data/cifar10_uint8.npz ] || [ -d data/cifar-10-batches-py ] || { say "baixando CIFAR-10 (HF)"
+  uv pip install -q --python "$PY" pyarrow && "$PY" scripts/download_data.py --source hf || die "download falhou" 6; }
 "$PY" -m pytest -q tests/test_quantizer.py || die "testes do quantizador falharam" 5
 
 # 3) as 4 variantes juntas na mesma GPU, K = 4096, 300 passos (limite superior de VRAM)
