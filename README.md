@@ -136,7 +136,7 @@ experimentos (só como origem dos dados). `jobs/run_grid.sh` roda dentro do cont
 - **Tau por 1 seed na rodada 1** e seleção por validação: a escolha tem ruído (a rodada 2 confirmou).
 - **Jobs que não são experimentos:** `gatevq-smoke-uv` 38596 (`FAILED`: venv sem `system-site-packages`),
   38597 e 38599 (`TIMEOUT`: download lento do CIFAR), todos diagnosticados e corrigidos; 38600 passou.
-  O job #5199 do sauron (mesmo smoke, script antigo) ficou na fila e é obsoleto.
+  O job #5199 do sauron (mesmo smoke, script antigo) nunca rodou: ficou na fila e foi cancelado pelo usuário.
 
 ## Estrutura
 ```
