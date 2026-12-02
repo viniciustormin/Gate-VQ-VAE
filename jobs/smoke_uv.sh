@@ -23,7 +23,7 @@ else
 fi
 
 # 2) venv com o Python da imagem + system-site-packages; torch FORA do sync
-export UV_PROJECT_ENVIRONMENT="$PWD/.venv-sauron" UV_CACHE_DIR="$PWD/../cache/uv" UV_LINK_MODE=copy
+export UV_PROJECT_ENVIRONMENT="$PWD/.venv-sauron" UV_CACHE_DIR="${UV_CACHE_DIR:-$PWD/../cache/uv}" UV_LINK_MODE=copy
 uv venv --clear --python "$(command -v python3)" --system-site-packages "$UV_PROJECT_ENVIRONMENT" \
   || die "uv venv falhou" 3
 uv sync --frozen --no-group torch || die "uv sync falhou" 3
@@ -37,6 +37,7 @@ assert ".venv-sauron" not in torch.__file__, "torch veio do venv"
 assert torch.__version__.startswith("2.13"), torch.__version__
 assert torch.cuda.is_available()
 EOF
+[ -d data/cifar-10-batches-py ] || { say "data/ sem CIFAR-10: baixando"; "$PY" scripts/download_data.py || die "download falhou" 6; }
 "$PY" -m pytest -q tests/test_quantizer.py || die "testes do quantizador falharam" 5
 
 # 3) as 4 variantes juntas na mesma GPU, K = 4096, 300 passos (limite superior de VRAM)
