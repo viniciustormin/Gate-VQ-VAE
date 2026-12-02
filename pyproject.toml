@@ -1,7 +1,7 @@
 [project]
-name = "vqrouter"
+name = "gatevq"
 version = "0.1.0"
-description = "Estimadores de gradiente para a camada de quantização de um VQ-VAE (VQ como MoE degenerado)"
+description = "Estimadores de gradiente (STE x gate de MoE) para a quantização de um VQ-VAE"
 readme = "README.md"
 authors = [
     { name = "Vinícius Tormin", email = "170100959+viniciustormin@users.noreply.github.com" }
@@ -11,19 +11,30 @@ dependencies = [
     "matplotlib>=3.11.2",
     "numpy>=2.4.6",
     "pyyaml>=6.0.3",
-    "torch>=2.15.0",
-    "torchvision>=0.29.2",
+    "scipy>=1.17.0",
 ]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/gatevq"]
+
+# torch fica num grupo próprio: no Mac entra por padrão; no sauron o torch vem da imagem
+# (2.13) e o sync roda com `--no-group torch`, para o uv não instalar outro por cima.
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.5",
 ]
+torch = [
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
+]
+
+[tool.uv]
+default-groups = ["dev", "torch"]
 
 [tool.ruff]
 line-length = 100

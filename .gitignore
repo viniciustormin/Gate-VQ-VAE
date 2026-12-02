@@ -228,3 +228,7 @@ runs/
 checkpoints/
 *.pt
 
+
+# Ambientes e ferramentas do sauron
+.venv-sauron/
+.tools/

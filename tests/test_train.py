@@ -1,0 +1,109 @@
+"""Testes de treino em CPU com imagens sintéticas (não dependem do CIFAR em disco)."""
+
+import json
+import math
+
+import pytest
+import torch
+
+from gatevq.metrics import evaluate
+from gatevq.models import build_model
+from gatevq.quantizer import ESTIMATORS
+from gatevq.train import Run, resolve_config, run
+
+CPU = torch.device("cpu")
+
+
+def synthetic():
+    g = torch.Generator().manual_seed(1)
+    return {k: torch.rand(n, 3, 32, 32, generator=g) for k, n in
+            [("train", 64), ("val", 32), ("test", 32)]}  # fmt: skip
+
+
+def cfg_for(estimator, steps, seed=0, **kw):
+    over = [f"estimator={json.dumps(estimator)}", f"steps={steps}", f"seed={seed}", "K=16",
+            "batch=16", "eval_every=10", "timing_steps=2", "timing_warmup=1"]  # fmt: skip
+    return resolve_config(None, over + [f"{k}={json.dumps(v)}" for k, v in kw.items()])
+
+
+def test_mesma_inicializacao_nas_quatro_variantes():
+    sds = {e: build_model(cfg_for(e, 1)).state_dict() for e in ESTIMATORS}
+    ref = sds["ste"]
+    for e, sd in sds.items():
+        # tau é NaN até o 1º batch (NaN != NaN); cluster_size/embed_sum só existem no ste_ema
+        for k, v in ref.items():
+            if k != "quantizer.tau":
+                assert torch.equal(v, sd[k]), (e, k)
+        assert sd["quantizer.codebook"].shape == ref["quantizer.codebook"].shape
+    # outra seed muda tudo
+    other = build_model(cfg_for("ste", 1, seed=1)).state_dict()
+    assert not torch.equal(ref["quantizer.codebook"], other["quantizer.codebook"])
+
+
+@pytest.mark.parametrize("estimator", ESTIMATORS)
+def test_mesma_seed_mesma_perda_apos_100_passos(tmp_path, estimator):
+    rows = []
+    for i in range(2):
+        d = run(cfg_for(estimator, 100, experiment=f"rep{i}"), tmp_path, device="cpu",
+                data=synthetic())  # fmt: skip
+        rows.append((d / "metrics.csv").read_text())
+    assert rows[0] == rows[1]
+    assert math.isfinite(float(rows[0].splitlines()[-1].split(",")[1]))
+
+
+@pytest.mark.parametrize("estimator", ESTIMATORS)
+def test_retomar_do_checkpoint_reproduz_o_treino_continuo(tmp_path, estimator):
+    full = run(cfg_for(estimator, 20, experiment="full"), tmp_path, device="cpu", data=synthetic())
+    # treina 10 passos (checkpoint em 10) e retoma até 20
+    half_cfg = cfg_for(estimator, 10, experiment="half")
+    half = run(half_cfg, tmp_path, device="cpu", data=synthetic())
+    (half / "test_metrics.json").unlink()
+    cont_cfg = cfg_for(estimator, 20, experiment="half")  # mesma pasta (steps não entra no nome)
+    run(cont_cfg, tmp_path, resume=True, device="cpu", data=synthetic())
+    a = torch.load(full / "checkpoint.pt", weights_only=True)
+    b = torch.load(half / "checkpoint.pt", weights_only=True)
+    assert a["step"] == b["step"] == 20
+    for k, v in a["model"].items():
+        assert torch.equal(v, b["model"][k]), k
+    assert (full / "metrics.csv").read_text() == (half / "metrics.csv").read_text()
+
+
+def test_execucao_concluida_e_pulada(tmp_path, capsys):
+    cfg = cfg_for("ste", 10)
+    d = run(cfg, tmp_path, device="cpu", data=synthetic())
+    mtime = (d / "test_metrics.json").stat().st_mtime_ns
+    run(cfg, tmp_path, device="cpu", data=synthetic())
+    assert (d / "test_metrics.json").stat().st_mtime_ns == mtime
+    assert "pulando" in capsys.readouterr().out
+
+
+def test_ema_usa_codebook_de_antes_e_nao_e_parametro():
+    cfg = cfg_for("ste_ema", 1)
+    m = build_model(cfg)
+    assert "codebook" not in dict(m.named_parameters())
+    x = synthetic()["train"][:16]
+    before = m.quantizer.codebook.clone()
+    out = m(x)
+    assert torch.equal(out.z_q.detach(), before[out.idx])  # forward usou o codebook de antes
+    assert not torch.equal(before, m.quantizer.codebook)  # e o EMA atualizou depois
+
+
+def test_metricas_codebook_uniforme_tem_perplexidade_K():
+    class Fake(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.quantizer = type("Q", (), {"K": 4})()
+
+        def forward(self, x):
+            n = x.shape[0]
+            idx = torch.arange(n) % 4
+            z = torch.zeros(n, 2)
+            return type("O", (), {"x_hat": x, "z": z, "e": z, "idx": idx})()
+
+    r = evaluate(Fake(), torch.rand(8, 3, 4, 4), image=True)
+    assert r["active_pct"] == 100 and math.isclose(r["perplexity"], 4)
+    assert r["mse"] == 0 and r["quant_error"] == 0
+
+
+def test_run_classe_existe():
+    assert Run
