@@ -1,0 +1,10 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+Variant & MSE & PSNR (dB) & Active (%) & Perplexity & Quant. error & ms/step \\
+\midrule
+A  STE & $0.00333 \pm 0.00016$ & $25.32 \pm 0.21$ & $45.6 \pm 11.5$ & $398.9 \pm 98.8$ & $0.3933 \pm 0.0346$ & $5.9 \pm 0.0$ \\
+B  STE + EMA & $0.00338 \pm 0.00014$ & $25.22 \pm 0.18$ & $37.5 \pm 8.2$ & $318.0 \pm 66.5$ & $0.4867 \pm 0.0327$ & $3.8 \pm 0.1$ \\
+C  MoE gate & $0.01902 \pm 0.02396$ & $19.54 \pm 3.88$ & $43.6 \pm 25.2$ & $37.5 \pm 28.0$ & $0.0370 \pm 0.0305$ & $5.2 \pm 0.1$ \\
+D  MoE gate (codebook path) & $0.00412 \pm 0.00007$ & $24.26 \pm 0.08$ & $79.6 \pm 7.4$ & $303.7 \pm 59.3$ & $1.5955 \pm 0.3884$ & $5.0 \pm 0.0$ \\
+\bottomrule
+\end{tabular}
