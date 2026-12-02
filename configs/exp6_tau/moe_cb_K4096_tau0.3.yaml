@@ -1,0 +1,7 @@
+# Experimento 6: tau por K e grade mais fina ao redor de 1. Seeds 0 a 2.
+experiment: exp6_tau
+estimator: moe_cb
+K: 4096
+tau_mult: 0.3
+seed: 0
+steps: 30000

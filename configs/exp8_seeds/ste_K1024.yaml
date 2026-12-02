@@ -1,0 +1,7 @@
+# Experimento 8: seeds 5 a 9 (juntam-se às 0 a 4 do exp2_main e exp3_K: n = 10).
+experiment: exp8_seeds
+estimator: ste
+K: 1024
+tau_mult: 1.0
+seed: 0
+steps: 30000

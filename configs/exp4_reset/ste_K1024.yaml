@@ -1,0 +1,8 @@
+# Experimento 4: baselines COM reinicialização de códigos mortos (janela de 500 passos, nunca no último). Seeds 0 a 4.
+experiment: exp4_reset
+estimator: ste
+K: 1024
+tau_mult: 1.0
+seed: 0
+steps: 30000
+dead_reset_every: 500

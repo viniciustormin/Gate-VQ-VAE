@@ -1,0 +1,7 @@
+# Experimento 7: MESMA seed 0 repetida (REPS=0..4) para medir o ruído da GPU.
+experiment: exp7_noise
+estimator: moe
+K: 1024
+tau_mult: 1.0
+seed: 0
+steps: 30000

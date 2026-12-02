@@ -1,0 +1,7 @@
+# Experimento 5: células novas do fatorial (gradiente do encoder x gradiente do codebook). Seeds 0 a 4.
+experiment: exp5_factorial
+estimator: moe_enc
+K: 4096
+tau_mult: 1.0
+seed: 0
+steps: 30000

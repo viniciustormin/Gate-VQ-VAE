@@ -1,0 +1,8 @@
+# Experimento 9: treino longo (100 mil passos). Seeds 0 a 2.
+experiment: exp9_long
+estimator: ste
+K: 4096
+tau_mult: 1.0
+seed: 0
+steps: 100000
+eval_every: 2000
