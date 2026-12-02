@@ -1,0 +1,11 @@
+# Experimento 1 (toy 2D): MLP 2->64->64->2, K=16 códigos em [-0.1, 0.1]^2, Adam lr 1e-3, batch 256,
+# 5000 passos, tau_mult 1, beta 0.25 (os demais valores vêm de TASK_DEFAULTS["toy"]).
+# Seeds 0, 1 e 2: scripts/run_exp.py --seeds 0 1 2
+experiment: exp1_toy
+task: toy
+estimator: moe_cb
+K: 16
+tau_mult: 1.0
+seed: 0
+steps: 5000
+codebook_log_every: 100
