@@ -30,9 +30,12 @@ Tudo sai de `runs/` por `scripts/aggregate.py`; nenhum número é digitado à m�
 | 7. ruído da GPU (mesma seed × 5) | 15 | `tables/exp7_noise.csv` |
 | 8. mais seeds (n = 10) | 40 (seeds 5 a 9) | `tables/exp8_tests.csv`, `exp8_collapse.csv` |
 | 9. treino longo (100 mil passos, Mac/MPS) | 12 (A, D × 2 K × 3 seeds) | `tables/exp9_long.csv`, `exp9_long_decisions.csv` |
+| 10. `moe_cb_cl` e A, ambos com reinicialização (sauron) | 20 (2 × K∈{1024, 4096} × 5 seeds) | `tables/exp10_reset_cl.csv`, `exp10_reset_cl_decisions.csv` |
+| 11. treino longo em CUDA (sauron) | 6 (A, D × K=1024 × 3 seeds) | `tables/exp11_long_cuda.csv`, `exp11_long_cuda_decisions.csv` |
 
 Os critérios e as expectativas de cada experimento estão **escritos antes de rodar** no docstring de
-`scripts/fig_toy.py`, `tab_tau.py`, `tab_tau5.py`, `aggregate.py` e `aggregate_extra.py` (exps 4 a 9),
+`scripts/fig_toy.py`, `tab_tau.py`, `tab_tau5.py`, `aggregate.py`, `aggregate_extra.py` (exps 4 a 9) e
+`aggregate_extra2.py` (exps 10 e 11),
 sempre em commits anteriores aos dados.
 
 ## Resumo dos achados (03/12/2026; números nas tabelas acima)
@@ -46,10 +49,14 @@ sempre em commits anteriores aos dados.
 - **tau (exp 6):** `tau_mult` = 1 é o melhor ou fica a menos de 5% dele em todos os K.
 - **Ruído (exp 7):** a GPU não é determinística; em D o ruído entre execuções da mesma seed é do tamanho
   do ruído entre seeds.
-- **Treino longo (exp 9):** D colapsa tarde (depois de ~60 mil passos) em K=1024 e perde a vantagem de
-  MSE em K=4096; A fica estável. Rodou em MPS: que o colapso tardio não seja do MPS é NÃO VERIFICADO
-  (até 30 mil passos as curvas coincidem com a H100).
-Tabelas, figuras e legendas estão em inglês; o resto em português.
+- **Treino longo (exps 9 e 11):** D colapsa tarde: o melhor ponto é por volta de 30 mil passos e, depois
+  de ~60 mil, a utilização despenca e o MSE sobe ~40%. Visto no Mac (MPS, exp 9) e CONFIRMADO em CUDA
+  (exp 11, 3 de 3 seeds); A melhora até o fim e não degrada.
+- **Gate por cima da reinicialização (exp 10):** `moe_cb_cl` com reinicialização, a melhor variante com
+  gate, perde para A com reinicialização no MSE e na perplexidade, nos dois K. A com reinicialização se
+  repete entre dispositivos (sauron e H100 dão o mesmo MSE).
+- **Conclusão:** com a prática padrão (reinicialização de códigos mortos), o gradiente do router não
+  traz vantagem mensurável aqui; sem ela, a vantagem do D é real só em treino curto e K grande.
 
 ## Ambiente
 ```bash
@@ -116,6 +123,10 @@ CONFIGS="configs/exp8_seeds/*.yaml" SEEDS="5 6 7 8 9" MAX_PAR=5 sbatch --time=03
 caffeinate -i uv run python scripts/run_exp.py configs/exp9_long/ste_K1024.yaml configs/exp9_long/moe_cb_K1024.yaml --seeds 0 1 2 --resume
 caffeinate -i uv run python scripts/run_exp.py configs/exp9_long/ste_K4096.yaml configs/exp9_long/moe_cb_K4096.yaml --seeds 0 1 2 --resume
 uv run python scripts/aggregate_extra.py all --out results
+# exps 10 e 11 no sauron (smoke antes: jobs/sauron_smoke.yaml); memory pelo pico do CGROUP
+sauron submit -f jobs/sauron_exp10.yaml
+sauron submit -f jobs/sauron_exp11.yaml
+uv run python scripts/aggregate_extra2.py all --out results
 ```
 
 **Agregar e conferir:**
@@ -130,8 +141,9 @@ não bater. Estado em 02/12/2026: **TUDO CONFERE** (102 execuções, 0 faltando,
 
 ## Cluster
 Os experimentos rodaram na **H100** (partição `h100n3`, imagem apptainer
-`pytorch_2.13.0-cuda13.0-cudnn9-devel.sif`), várias execuções por GPU. O sauron não foi usado para
-experimentos (só como origem dos dados). `jobs/run_grid.sh` roda dentro do container.
+`pytorch_2.13.0-cuda13.0-cudnn9-devel.sif`), várias execuções por GPU. Os exps 10 e 11 rodaram no sauron
+(B200 MIG); lá, dimensione `memory:` pelo pico do cgroup (com 8g, 7 execuções morreram por OOM e foram
+retomadas do checkpoint). `jobs/run_grid.sh` roda dentro do container.
 - **uv no job funciona** (uv 0.11.28 vem na imagem): `uv venv --system-site-packages` + `uv sync
   --frozen --no-group torch --python "$(command -v python3)"`. O `--python` é obrigatório: sem ele o
   `.python-version` (3.11) faz o uv recriar o venv e perder o `system-site-packages`. O torch é o da
