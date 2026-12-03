@@ -1,12 +1,14 @@
 # Experimento 10: moe_cb_cl e A com reinicialização (20 execuções de 30 mil passos).
 #   sauron submit -f jobs/sauron_exp10.yaml
-# memory: dimensionada pelo pico medido no smoke #5233 (ver comentário abaixo, atualizado após o smoke).
+# memory 14g: pelo pico do CGROUP (10,9 GB com 6 execuções, smoke #5246) / 0,7, para 5 processos.
+# NÃO usar o mem_peak_mb do sauron (5,1 GB): o cgroup conta o cache e com 8g o job #5255 teve 7 de 20
+# execuções mortas por OOM (rc=137, pico do cgroup = exatamente 8 GiB).
 # max_time 4h: 1ª ESTIMATIVA (a B200 MIG 3g não foi medida; na H100 o equivalente levaria ~1 h).
 name: gatevq-exp10
 image: pytorch/pytorch:2.13.0-cuda13.0-cudnn9-devel
 gpus: 1
 vram: 1
-memory: 24g
+memory: 14g
 cpus: 8
 max_time: 4h
 workspace: Gate-VQ-VAE
