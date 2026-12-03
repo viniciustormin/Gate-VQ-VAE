@@ -1,0 +1,17 @@
+# Smoke no sauron (minutos): uv no container, GPU, dados e RAM de 6 execuções em paralelo.
+#   sauron submit -f jobs/sauron_smoke.yaml
+# memory 24g: 1ª ESTIMATIVA, sem medida (6 processos com torch + CIFAR na GPU); o `sauron status
+# --json` (mem_peak_mb) dá o pico real para dimensionar o job do exp9.
+name: gatevq-smoke-sauron
+image: pytorch/pytorch:2.13.0-cuda13.0-cudnn9-devel
+gpus: 1
+vram: 1
+memory: 24g
+cpus: 8
+max_time: 20m
+workspace: Gate-VQ-VAE
+script: sauron_grid.sh
+env:
+  CONFIGS: "configs/smoke/sauron.yaml"
+  SEEDS: "0 1 2 3 4 5"
+  MAX_PAR: "6"

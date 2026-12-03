@@ -1,0 +1,11 @@
+# Smoke do sauron: 200 passos, K=4096 (o caso mais pesado de VRAM), só para validar o ambiente e
+# medir a RAM de várias execuções em paralelo. Resultado científico nenhum.
+experiment: smoke_sauron
+estimator: moe_cb
+K: 4096
+tau_mult: 1.0
+seed: 0
+steps: 200
+eval_every: 100
+timing_steps: 20
+timing_warmup: 5
