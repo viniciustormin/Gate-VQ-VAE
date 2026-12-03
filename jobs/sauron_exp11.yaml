@@ -1,0 +1,17 @@
+# Experimento 11: treino longo em CUDA (6 execuções de 100 mil passos).
+#   sauron submit -f jobs/sauron_exp11.yaml
+# memory: dimensionada pelo pico medido no smoke #5233 (ver comentário abaixo, atualizado após o smoke).
+# max_time 4h: 1ª ESTIMATIVA (a B200 MIG 3g não foi medida; na H100 o equivalente levaria ~1 h).
+name: gatevq-exp11
+image: pytorch/pytorch:2.13.0-cuda13.0-cudnn9-devel
+gpus: 1
+vram: 1
+memory: 24g
+cpus: 8
+max_time: 4h
+workspace: Gate-VQ-VAE
+script: sauron_grid.sh
+env:
+  CONFIGS: "configs/exp11_long_cuda/*.yaml"
+  SEEDS: "0 1 2"
+  MAX_PAR: "6"

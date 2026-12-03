@@ -1,0 +1,8 @@
+# Experimento 10: moe_cb_cl e A, ambos COM reinicialização de mortos (500 passos), no MESMO dispositivo (sauron). Seeds 0 a 4.
+experiment: exp10_reset_cl
+estimator: moe_cb_cl
+K: 4096
+tau_mult: 1.0
+seed: 0
+steps: 30000
+dead_reset_every: 500

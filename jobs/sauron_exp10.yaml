@@ -1,0 +1,17 @@
+# Experimento 10: moe_cb_cl e A com reinicialização (20 execuções de 30 mil passos).
+#   sauron submit -f jobs/sauron_exp10.yaml
+# memory: dimensionada pelo pico medido no smoke #5233 (ver comentário abaixo, atualizado após o smoke).
+# max_time 4h: 1ª ESTIMATIVA (a B200 MIG 3g não foi medida; na H100 o equivalente levaria ~1 h).
+name: gatevq-exp10
+image: pytorch/pytorch:2.13.0-cuda13.0-cudnn9-devel
+gpus: 1
+vram: 1
+memory: 24g
+cpus: 8
+max_time: 4h
+workspace: Gate-VQ-VAE
+script: sauron_grid.sh
+env:
+  CONFIGS: "configs/exp10_reset_cl/*.yaml"
+  SEEDS: "0 1 2 3 4"
+  MAX_PAR: "5"
