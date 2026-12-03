@@ -1,0 +1,5 @@
+round,n_runs,n_collapsed
+exp2_main seeds 0-4,5,1
+exp8_seeds seeds 5-9,5,0
+exp2a_tau repetition seeds 0-4,5,0
+all,15,1
