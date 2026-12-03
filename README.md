@@ -125,6 +125,12 @@ experimentos (só como origem dos dados). `jobs/run_grid.sh` roda dentro do cont
 - **Tempo por passo:** medida isolada e sequencial (`scripts/time_isolated.py`), não a das execuções
   paralelas (que sai inflada). Usa pesos iniciais; outros usuários da GPU podem inflar o valor.
 
+- **Exp. 9 (treino longo, 100 mil passos) rodou no Mac (MPS)**, não na H100: em 02/12/2026 a H100
+  estava sem GPU livre (início estimado ~35 h depois) e o sauron com ~2,5 h só para o smoke; decisão do
+  Vinícius. Ambiente: torch 2.15, numpy 2.4.6, `device=mps`. O critério pré-registrado compara A e D
+  DENTRO do exp. 9 (mesmo dispositivo); a comparação com os 30 mil passos (H100, CUDA) mistura
+  dispositivos e é só indicativa.
+
 ## Limitações e cuidados
 - **Não há reprodução bit a bit em GPU:** a mesma configuração e seed dão resultados diferentes entre
   execuções (medido: `moe` seed 4, `tau_mult` 1, colapsou na Fase 5 e não na repetição). Reporte
