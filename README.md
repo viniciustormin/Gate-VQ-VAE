@@ -24,9 +24,31 @@ Tudo sai de `runs/` por `scripts/aggregate.py`; nenhum número é digitado à m�
 | 2a. escolha de tau | 30 (C, D × 3 `tau_mult` × 5 seeds) | `tables/tabA1_tau.*` (rodada 1, 1 seed), `tables/tabA1_tau_5seeds.*` (rodada 2) |
 | 2. comparação principal (K=1024) | 20 (4 × 5 seeds) | `tables/tab1_main.*`, `tab1_tests.csv`, `tab1_sensitivity.csv`, `figures/fig3_curves.pdf`, `fig4_recon.pdf` |
 | 3. tamanho do codebook | 40 (4 × K∈{256, 4096} × 5 seeds) + K=1024 do exp. 2 | `tables/exp3_K.csv`, `exp3_K_pairs.csv`, `figures/fig5_K.pdf` |
+| 4. reinicialização de mortos (A, B, D) | 30 (K∈{1024, 4096} × 5 seeds) | `tables/exp4_reset.csv`, `exp4_reset_decisions.csv` |
+| 5. fatorial do gradiente (`moe_enc`, `moe_cb_cl`) | 20 (+ A, C, D dos exps 2 e 3) | `tables/exp5_effects.csv`, `exp5_cells.csv` |
+| 6. tau por K, grade fina | 36 (C, D × {0,3, 3} × 3 K × 3 seeds) | `tables/exp6_tau.csv`, `exp6_tau_decisions.csv` |
+| 7. ruído da GPU (mesma seed × 5) | 15 | `tables/exp7_noise.csv` |
+| 8. mais seeds (n = 10) | 40 (seeds 5 a 9) | `tables/exp8_tests.csv`, `exp8_collapse.csv` |
+| 9. treino longo (100 mil passos, Mac/MPS) | 12 (A, D × 2 K × 3 seeds) | `tables/exp9_long.csv`, `exp9_long_decisions.csv` |
 
 Os critérios e as expectativas de cada experimento estão **escritos antes de rodar** no docstring de
-`scripts/fig_toy.py`, `tab_tau.py`, `tab_tau5.py` e `aggregate.py` (commits anteriores aos dados).
+`scripts/fig_toy.py`, `tab_tau.py`, `tab_tau5.py`, `aggregate.py` e `aggregate_extra.py` (exps 4 a 9),
+sempre em commits anteriores aos dados.
+
+## Resumo dos achados (03/12/2026; números nas tabelas acima)
+- **Contra STE sem reinicialização de códigos mortos** (exps 2, 3 e 8, n até 10): D usa muito mais o
+  codebook; em K=1024 reconstrói pior, em K=4096 melhor. C (gate puro) é pior e às vezes colapsa.
+- **Com reinicialização (exp 4), a vantagem do D não persiste:** A e B usam 100% dos códigos e
+  reconstroem melhor que D, em K=1024 e 4096. É a prática padrão, então este é o resultado que manda.
+- **Fatorial (exp 5):** o gate no codebook explica o ganho de utilização; o gate no encoder prejudica
+  utilização e MSE. `moe_cb_cl` (D + perda de codebook) é a melhor variante com gate, mas não foi
+  testada com reinicialização.
+- **tau (exp 6):** `tau_mult` = 1 é o melhor ou fica a menos de 5% dele em todos os K.
+- **Ruído (exp 7):** a GPU não é determinística; em D o ruído entre execuções da mesma seed é do tamanho
+  do ruído entre seeds.
+- **Treino longo (exp 9):** D colapsa tarde (depois de ~60 mil passos) em K=1024 e perde a vantagem de
+  MSE em K=4096; A fica estável. Rodou em MPS: que o colapso tardio não seja do MPS é NÃO VERIFICADO
+  (até 30 mil passos as curvas coincidem com a H100).
 Tabelas, figuras e legendas estão em inglês; o resto em português.
 
 ## Ambiente
@@ -81,6 +103,19 @@ Trazer para o Mac só os arquivos leves (sem checkpoints), por experimento `<exp
 rsync -a --include='*/' --include='metrics.csv' --include='test_metrics.json' --include='config.yaml' \
   --include='recon_test8.npy' --include='timing_isolated.json' --exclude='*' \
   h100_slurm:/raid/user_viniciustormin/projects/Gate-VQ-VAE/runs/<exp>/ runs/<exp>/
+```
+
+**Experimentos 4 a 8 (H100), em cadeia; 9 (Mac):**
+```bash
+CONFIGS="configs/exp4_reset/*.yaml" SEEDS="0 1 2 3 4" MAX_PAR=5 sbatch jobs/h100_grid.sbatch
+CONFIGS="configs/exp5_factorial/*.yaml" SEEDS="0 1 2 3 4" MAX_PAR=5 sbatch jobs/h100_grid.sbatch
+CONFIGS="configs/exp6_tau/*.yaml" SEEDS="0 1 2" MAX_PAR=5 sbatch jobs/h100_grid.sbatch
+CONFIGS="configs/exp7_noise/*.yaml" SEEDS="0" REPS="0 1 2 3 4" MAX_PAR=5 sbatch jobs/h100_grid.sbatch
+CONFIGS="configs/exp8_seeds/*.yaml" SEEDS="5 6 7 8 9" MAX_PAR=5 sbatch --time=03:00:00 jobs/h100_grid.sbatch
+# exp 9 no Mac (~8 h no MPS, dois processos):
+caffeinate -i uv run python scripts/run_exp.py configs/exp9_long/ste_K1024.yaml configs/exp9_long/moe_cb_K1024.yaml --seeds 0 1 2 --resume
+caffeinate -i uv run python scripts/run_exp.py configs/exp9_long/ste_K4096.yaml configs/exp9_long/moe_cb_K4096.yaml --seeds 0 1 2 --resume
+uv run python scripts/aggregate_extra.py all --out results
 ```
 
 **Agregar e conferir:**
