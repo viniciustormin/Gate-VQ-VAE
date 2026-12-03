@@ -1,0 +1,7 @@
+variant,K,best_tau_mult,rel_gain_vs_tau1,retuning_matters
+C,256,1,0.0,False
+C,1024,1,0.0,False
+C,4096,1,0.0,False
+D,256,3,0.04358212847172622,False
+D,1024,1,0.0,False
+D,4096,1,0.0,False
